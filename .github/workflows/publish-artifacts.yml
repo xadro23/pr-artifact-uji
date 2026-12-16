@@ -1,0 +1,49 @@
+name: Publish PR artifacts canary
+on:
+  workflow_dispatch:
+    inputs:
+      md_marker:
+        description: Markdown canary marker
+        required: true
+        default: CANARY-MD-20261216
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MD_MARKER: ${{ inputs.md_marker }}
+    steps:
+      - name: Install gh-pr-artifact extension
+        run: gh extension install github/gh-pr-artifact
+      - name: Publish markdown canary
+        run: |
+          printf '# Canary\n\n%s\n' "$MD_MARKER" > canary-md.md
+          gh pr-artifact publish 1 --repo xadro23/pr-artifact-uji --name canary-md --body-file canary-md.md
+      - name: Publish HTML canary
+        run: |
+          cat > canary.html <<'HTML'
+          <!doctype html>
+          <html><head><meta charset="utf-8"><title>canary-html</title></head>
+          <body>
+          <h1>CANARY-HTML-20261216</h1>
+          <p>document.domain: <span id="domain">?</span></p>
+          <p>window.location.origin: <span id="origin">?</span></p>
+          <p>window.location.href: <span id="href">?</span></p>
+          <p>window.parent.document: <span id="parent">?</span></p>
+          <script>
+          document.getElementById('domain').textContent = document.domain;
+          document.getElementById('origin').textContent = window.location.origin;
+          document.getElementById('href').textContent = window.location.href;
+          try {
+            var d = window.parent.document;
+            document.getElementById('parent').textContent = 'BERHASIL: ' + (d ? typeof d : String(d));
+          } catch (e) {
+            document.getElementById('parent').textContent = 'DITOLAK: ' + e.name + ': ' + e.message;
+          }
+          </script>
+          </body></html>
+          HTML
+          gh pr-artifact publish 1 --repo xadro23/pr-artifact-uji --name canary-html --type embedded_html --body-file canary.html
